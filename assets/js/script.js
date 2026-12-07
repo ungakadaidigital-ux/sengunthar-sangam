@@ -70,7 +70,11 @@
   function markActiveNav() {
     const path = location.pathname.split("/").pop() || "index.html";
     document.querySelectorAll(".main-nav a[data-page]").forEach((a) => {
-      if (a.dataset.page === path) a.classList.add("active");
+      if (a.dataset.page === path) {
+        a.classList.add("active");
+        const sub = a.closest(".has-sub");
+        if (sub) sub.querySelector(".sub-trigger").classList.add("active");
+      }
     });
   }
 
@@ -142,6 +146,52 @@
     });
   }
 
+
+  /* ---------- Maligai: daily / monthly rate switch ---------- */
+  function initRateSwitch() {
+    const sw = document.querySelector(".rate-switch");
+    if (!sw) return;
+    document.body.setAttribute("data-rate", "daily");
+    sw.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      sw.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.body.setAttribute("data-rate", btn.dataset.rate);
+    });
+  }
+
+  /* ---------- Mithiran: in-page PDF reader ---------- */
+  function initMagazineReader() {
+    const reader = document.getElementById("reader");
+    if (!reader) return;
+    const frameWrap = reader.querySelector(".reader-frame");
+    const titleEl = reader.querySelector("[data-reader-title]");
+    const dl = reader.querySelector("[data-reader-download]");
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-read-pdf]");
+      if (!btn) return;
+      e.preventDefault();
+      const url = btn.dataset.readPdf;
+      titleEl.textContent = btn.dataset.title || "";
+      dl.href = url;
+      reader.classList.add("open");
+      frameWrap.innerHTML = "";
+      fetch(url, { method: "HEAD" })
+        .then((res) => {
+          if (!res.ok) throw new Error("missing");
+          const f = document.createElement("iframe");
+          f.src = url;
+          f.title = btn.dataset.title || "Magazine issue";
+          frameWrap.appendChild(f);
+        })
+        .catch(() => {
+          frameWrap.innerHTML = '<div class="reader-msg"><span class="lang-ta">இந்த இதழ் விரைவில் பதிவேற்றப்படும்.</span><span class="lang-en">This issue will be uploaded soon.</span></div>';
+        });
+      reader.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
   /* ---------- Footer year ---------- */
   function setYear() {
     document.querySelectorAll("[data-year]").forEach((el) => {
@@ -161,6 +211,8 @@
     initGalleryFilter();
     initDonationChips();
     initForms();
+    initRateSwitch();
+    initMagazineReader();
 
     // Re-run reveal after partials paint content that may include .reveal nodes
     setTimeout(initReveal, 300);
