@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>மாளிகை நிர்வாகம் | Maligai Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Catamaran:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+<style>
+  body{background:var(--ivory-200);font-family:var(--font-ta);}
+  .adm-top{background:var(--maroon-900);color:var(--white);padding:14px 0;}
+  .adm-top .container{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;}
+  .adm-top h1{color:var(--gold-100);font-size:1.1rem;margin:0;}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 18px;}
+  .tabs button{padding:10px 18px;border:1.5px solid var(--gold-300);background:var(--white);font-weight:800;cursor:pointer;font-family:inherit;color:var(--ink-700);}
+  .tabs button.active{background:var(--maroon-700);color:var(--white);border-color:var(--maroon-700);}
+  .panel{display:none;} .panel.active{display:block;}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+  @media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr);}}
+  .stat-box{background:var(--white);padding:18px;border:1px solid var(--ivory-200);}
+  .stat-box b{display:block;font-size:1.8rem;color:var(--maroon-700);}
+  .tbl-wrap{overflow-x:auto;background:var(--white);border:1px solid var(--ivory-200);}
+  table{width:100%;border-collapse:collapse;font-size:.88rem;}
+  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--ivory-200);white-space:nowrap;}
+  th{background:var(--ivory-100);font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;}
+  td.wrap{white-space:normal;min-width:160px;}
+  .mini{padding:6px 12px;font-size:.78rem;}
+  .inline-form{background:var(--white);padding:20px;border:1px solid var(--ivory-200);margin-bottom:20px;}
+  .inline-form .form-row{margin-bottom:12px;}
+  select.st{padding:6px;border:1.5px solid var(--ivory-200);font-family:inherit;}
+  .pill{display:inline-block;padding:2px 10px;border-radius:12px;font-size:.72rem;font-weight:800;background:var(--gold-100);color:var(--maroon-700);}
+  .pill.available,.pill.confirmed,.pill.active{background:#d8efe3;color:#1f4b3f;}
+  .pill.occupied,.pill.rejected{background:#f3d6d9;color:#7a1f2b;}
+  #login-box{max-width:420px;margin:70px auto;}
+  #cfg-warn{background:#fff3cd;padding:14px 18px;margin:20px 0;display:none;}
+  .err{color:var(--maroon-700);font-weight:700;margin-top:10px;}
+</style>
+</head>
+<body>
+<div class="adm-top"><div class="container">
+  <h1>செங்குந்தர் மாளிகை — நிர்வாகம் / Maligai Admin</h1>
+  <div><span id="who" class="small"></span> <button id="logout" class="btn btn-outline on-dark mini" style="display:none;">வெளியேறு / Logout</button></div>
+</div></div>
+
+<main class="container">
+  <div id="cfg-warn">Supabase அமைக்கப்படவில்லை. <code>assets/js/supabase-config.js</code>-ல் url மற்றும் anonKey நிரப்பவும். / Supabase not configured.</div>
+
+  <!-- LOGIN -->
+  <div id="login-box" class="form-card" style="display:none;">
+    <h2>உள்நுழைவு / Staff Login</h2>
+    <div class="field" style="margin-bottom:14px;"><label for="em">Email</label><input type="email" id="em" autocomplete="username"></div>
+    <div class="field" style="margin-bottom:14px;"><label for="pw">Password</label><input type="password" id="pw" autocomplete="current-password"></div>
+    <button id="login" class="btn btn-primary" style="width:100%;">உள்நுழை / Login</button>
+    <p id="login-err" class="err"></p>
+  </div>
+
+  <!-- APP -->
+  <div id="app" style="display:none;">
+    <div class="tabs" role="tablist">
+      <button class="active" data-tab="dash">சுருக்கம் / Dashboard</button>
+      <button data-tab="req">கோரிக்கைகள் / Requests <span id="req-badge" class="pill"></span></button>
+      <button data-tab="stays">தங்கல் / Stays</button>
+      <button data-tab="rooms">அறைகள் / Rooms</button>
+    </div>
+
+    <section class="panel active" id="p-dash" style="padding:0;">
+      <div class="stats">
+        <div class="stat-box"><b id="s-avail">–</b>கிடைக்கும் அறைகள் / Available</div>
+        <div class="stat-box"><b id="s-occ">–</b>நிரம்பியவை / Occupied</div>
+        <div class="stat-box"><b id="s-new">–</b>புதிய கோரிக்கைகள் / New requests</div>
+        <div class="stat-box"><b id="s-month">–</b>இந்த மாத வசூல் ₹ / Collected this month</div>
+      </div>
+    </section>
+
+    <section class="panel" id="p-req" style="padding:0;">
+      <div class="tbl-wrap"><table><thead><tr><th>தேதி</th><th>பெயர்</th><th>தொலைபேசி</th><th>வகை</th><th>அறை</th><th>வரும் தேதி</th><th>தங்கல் காலம்</th><th>நபர்</th><th>உறுப்பினர் எண்</th><th>குறிப்பு</th><th>நிலை</th></tr></thead><tbody id="req-body"></tbody></table></div>
+    </section>
+
+    <section class="panel" id="p-stays" style="padding:0;">
+      <div class="inline-form">
+        <h3>புதிய வருகை பதிவு / New Check-in</h3>
+        <div class="form-row">
+          <div class="field"><label>அறை / Room</label><select id="n-room"></select></div>
+          <div class="field"><label>விருந்தினர் பெயர் / Guest name</label><input id="n-name"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>தொலைபேசி / Phone</label><input id="n-phone"></div>
+          <div class="field"><label>அடையாளம் (வகை + கடைசி 4 இலக்கம்) / ID (type + last 4)</label><input id="n-id" placeholder="Aadhaar ****1234"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>வகை / Type</label><select id="n-type"><option value="daily">Daily</option><option value="monthly">Monthly</option></select></div>
+          <div class="field"><label>வருகை தேதி / Check-in</label><input type="date" id="n-in"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>வாடகை ₹ / Rate</label><input type="number" id="n-rate"></div>
+          <div class="field"><label>முன்பணம் ₹ / Deposit</label><input type="number" id="n-dep" value="0"></div>
+        </div>
+        <button id="n-save" class="btn btn-primary">பதிவு செய் / Save check-in</button>
+        <span id="n-err" class="err"></span>
+      </div>
+      <h3>தற்போதைய தங்கல்கள் / Active Stays</h3>
+      <div class="tbl-wrap"><table><thead><tr><th>அறை</th><th>பெயர்</th><th>தொலைபேசி</th><th>வகை</th><th>வருகை</th><th>வாடகை</th><th>முன்பணம்</th><th>செலுத்தியது</th><th>செயல்</th></tr></thead><tbody id="stay-body"></tbody></table></div>
+    </section>
+
+    <section class="panel" id="p-rooms" style="padding:0;">
+      <div class="inline-form">
+        <h3>அறை சேர் / Add Room</h3>
+        <div class="form-row">
+          <div class="field"><label>அறை எண் / Room no.</label><input id="r-no"></div>
+          <div class="field"><label>வகை / Type</label><input id="r-type" placeholder="AC Double"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>தினசரி ₹ / Daily</label><input type="number" id="r-d"></div>
+          <div class="field"><label>மாதம் ₹ / Monthly</label><input type="number" id="r-m"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label>நபர் வரம்பு / Capacity</label><input type="number" id="r-cap" value="2"></div>
+          <div class="field"><label>AC?</label><select id="r-ac"><option value="true">AC</option><option value="false">Non-AC</option></select></div>
+        </div>
+        <button id="r-save" class="btn btn-primary">சேர் / Add</button> <span id="r-err" class="err"></span>
+      </div>
+      <div class="tbl-wrap"><table><thead><tr><th>அறை</th><th>வகை</th><th>AC</th><th>நபர்</th><th>தினசரி ₹</th><th>மாதம் ₹</th><th>நிலை</th></tr></thead><tbody id="room-body"></tbody></table></div>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../assets/js/supabase-config.js"></script>
+<script>
+(function () {
+  "use strict";
+  var cfg = window.SSMS_SUPABASE || {};
+  var $ = function (id) { return document.getElementById(id); };
+  if (!cfg.url || !cfg.anonKey) { $("cfg-warn").style.display = "block"; return; }
+  var db = window.supabase.createClient(cfg.url, cfg.anonKey);
+  var rooms = [];
+
+  /* Safe DOM helpers: all data is set via textContent, never innerHTML */
+  function td(text, cls) { var c = document.createElement("td"); c.textContent = text == null ? "" : text; if (cls) c.className = cls; return c; }
+  function pill(text) { var s = document.createElement("span"); s.className = "pill " + text; s.textContent = text; return s; }
+  function btn(label, fn) { var b = document.createElement("button"); b.className = "btn btn-outline mini"; b.textContent = label; b.onclick = fn; return b; }
+  function fmtDate(d) { return d ? String(d).slice(0, 10) : ""; }
+  function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+  /* ---------- Auth ---------- */
+  function showLogin() { $("login-box").style.display = "block"; $("app").style.display = "none"; $("logout").style.display = "none"; }
+  function showApp(user) { $("login-box").style.display = "none"; $("app").style.display = "block"; $("logout").style.display = "inline-flex"; $("who").textContent = user.email; loadAll(); }
+  $("login").onclick = function () {
+    $("login-err").textContent = "";
+    db.auth.signInWithPassword({ email: $("em").value.trim(), password: $("pw").value }).then(function (r) {
+      if (r.error) $("login-err").textContent = "உள்நுழைய முடியவில்லை / Login failed"; else showApp(r.data.user);
+    });
+  };
+  $("logout").onclick = function () { db.auth.signOut().then(showLogin); };
+  db.auth.getSession().then(function (r) { if (r.data.session) showApp(r.data.session.user); else showLogin(); });
+
+  /* ---------- Tabs ---------- */
+  document.querySelector(".tabs").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    document.querySelectorAll(".tabs button").forEach(function (x) { x.classList.remove("active"); });
+    document.querySelectorAll(".panel").forEach(function (x) { x.classList.remove("active"); });
+    b.classList.add("active"); $("p-" + b.dataset.tab).classList.add("active");
+  });
+
+  function loadAll() { loadRooms().then(function () { loadStays(); loadRequests(); loadStats(); }); }
+
+  /* ---------- Rooms ---------- */
+  function loadRooms() {
+    return db.from("rooms").select("*").order("room_no").then(function (r) {
+      rooms = r.data || [];
+      var body = $("room-body"); clear(body);
+      rooms.forEach(function (rm) {
+        var tr = document.createElement("tr");
+        tr.append(td(rm.room_no), td(rm.room_type), td(rm.ac ? "AC" : "Non-AC"), td(rm.capacity), td(rm.daily_rate), td(rm.monthly_rate));
+        var c = document.createElement("td");
+        var sel = document.createElement("select"); sel.className = "st";
+        ["available", "occupied", "maintenance"].forEach(function (s) { var o = document.createElement("option"); o.value = s; o.textContent = s; if (rm.status === s) o.selected = true; sel.appendChild(o); });
+        sel.onchange = function () { db.from("rooms").update({ status: sel.value }).eq("id", rm.id).then(loadAll); };
+        c.appendChild(sel); tr.appendChild(c); body.appendChild(tr);
+      });
+      var ns = $("n-room"); clear(ns);
+      rooms.filter(function (x) { return x.status === "available"; }).forEach(function (x) {
+        var o = document.createElement("option"); o.value = x.id; o.textContent = x.room_no + " — " + x.room_type; ns.appendChild(o);
+      });
+    });
+  }
+  $("r-save").onclick = function () {
+    $("r-err").textContent = "";
+    if (!$("r-no").value.trim() || !$("r-type").value.trim()) { $("r-err").textContent = "அறை எண், வகை தேவை / Room no. and type required"; return; }
+    db.from("rooms").insert({ room_no: $("r-no").value.trim(), room_type: $("r-type").value.trim(), ac: $("r-ac").value === "true",
+      capacity: parseInt($("r-cap").value, 10) || 2, daily_rate: parseInt($("r-d").value, 10) || 0, monthly_rate: parseInt($("r-m").value, 10) || 0 })
+      .then(function (r) { if (r.error) $("r-err").textContent = r.error.message; else { $("r-no").value = ""; loadAll(); } });
+  };
+
+  /* ---------- Requests ---------- */
+  function loadRequests() {
+    db.from("booking_requests").select("*").order("created_at", { ascending: false }).limit(200).then(function (r) {
+      var rows = r.data || [], body = $("req-body"); clear(body);
+      var fresh = rows.filter(function (x) { return x.status === "new"; }).length;
+      $("req-badge").textContent = fresh || ""; $("s-new").textContent = fresh;
+      rows.forEach(function (q) {
+        var tr = document.createElement("tr");
+        tr.append(td(fmtDate(q.created_at)), td(q.name), td(q.phone), td(q.stay_type), td(q.room_type), td(fmtDate(q.check_in)), td(q.check_out_text), td(q.guests), td(q.member_no), td(q.note, "wrap"));
+        var c = document.createElement("td");
+        var sel = document.createElement("select"); sel.className = "st";
+        ["new", "contacted", "confirmed", "rejected"].forEach(function (s) { var o = document.createElement("option"); o.value = s; o.textContent = s; if (q.status === s) o.selected = true; sel.appendChild(o); });
+        sel.onchange = function () { db.from("booking_requests").update({ status: sel.value }).eq("id", q.id).then(loadRequests); };
+        c.appendChild(sel); tr.appendChild(c); body.appendChild(tr);
+      });
+    });
+  }
+
+  /* ---------- Stays & payments ---------- */
+  function loadStays() {
+    db.from("stays").select("*, rooms(room_no), payments(amount,kind)").eq("status", "active").order("check_in", { ascending: false }).then(function (r) {
+      var body = $("stay-body"); clear(body);
+      (r.data || []).forEach(function (s) {
+        var paid = (s.payments || []).reduce(function (a, p) { return a + (p.kind === "refund" ? -p.amount : p.amount); }, 0);
+        var tr = document.createElement("tr");
+        tr.append(td(s.rooms ? s.rooms.room_no : ""), td(s.guest_name), td(s.phone), td(s.stay_type), td(fmtDate(s.check_in)), td(s.rate), td(s.deposit), td(paid));
+        var c = document.createElement("td");
+        c.appendChild(btn("+ பணம் / Payment", function () { addPayment(s); }));
+        c.appendChild(document.createTextNode(" "));
+        c.appendChild(btn("வெளியேற்று / Check-out", function () { checkout(s); }));
+        tr.appendChild(c); body.appendChild(tr);
+      });
+    });
+  }
+  $("n-save").onclick = function () {
+    $("n-err").textContent = "";
+    var roomId = $("n-room").value;
+    if (!roomId || !$("n-name").value.trim() || !$("n-phone").value.trim() || !$("n-in").value) { $("n-err").textContent = "அறை, பெயர், தொலைபேசி, தேதி தேவை / Required fields missing"; return; }
+    var dep = parseInt($("n-dep").value, 10) || 0;
+    db.from("stays").insert({ room_id: roomId, guest_name: $("n-name").value.trim(), phone: $("n-phone").value.trim(), id_proof: $("n-id").value.trim() || null,
+      stay_type: $("n-type").value, check_in: $("n-in").value, rate: parseInt($("n-rate").value, 10) || 0, deposit: dep }).select().single().then(function (r) {
+      if (r.error) { $("n-err").textContent = r.error.message; return; }
+      var jobs = [db.from("rooms").update({ status: "occupied" }).eq("id", roomId)];
+      if (dep > 0) jobs.push(db.from("payments").insert({ stay_id: r.data.id, amount: dep, kind: "deposit", mode: "cash" }));
+      Promise.all(jobs).then(function () { ["n-name", "n-phone", "n-id", "n-rate"].forEach(function (i) { $(i).value = ""; }); loadAll(); });
+    });
+  };
+  function addPayment(s) {
+    var amt = parseInt(prompt("தொகை ₹ / Amount"), 10); if (!amt || amt <= 0) return;
+    var kind = (prompt("வகை: rent / deposit / refund", "rent") || "").trim().toLowerCase();
+    if (["rent", "deposit", "refund"].indexOf(kind) < 0) { alert("rent, deposit அல்லது refund மட்டும் / rent, deposit or refund only"); return; }
+    db.from("payments").insert({ stay_id: s.id, amount: amt, kind: kind, mode: "cash" }).then(loadAll);
+  }
+  function checkout(s) {
+    if (!confirm("வெளியேற்றப் பதிவு செய்யவா? / Confirm check-out?")) return;
+    db.from("stays").update({ status: "closed", check_out: new Date().toISOString().slice(0, 10) }).eq("id", s.id).then(function () {
+      return db.from("rooms").update({ status: "available" }).eq("id", s.room_id);
+    }).then(loadAll);
+  }
+
+  /* ---------- Dashboard ---------- */
+  function loadStats() {
+    $("s-avail").textContent = rooms.filter(function (x) { return x.status === "available"; }).length;
+    $("s-occ").textContent = rooms.filter(function (x) { return x.status === "occupied"; }).length;
+    var first = new Date(); first.setDate(1);
+    db.from("payments").select("amount,kind").gte("paid_on", first.toISOString().slice(0, 10)).then(function (r) {
+      var t = (r.data || []).reduce(function (a, p) { return a + (p.kind === "refund" ? -p.amount : p.amount); }, 0);
+      $("s-month").textContent = t;
+    });
+  }
+})();
+</script>
+</body>
+</html>
